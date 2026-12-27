@@ -1,34 +1,36 @@
 # Animation
 
-Blender və Python ilə hazırlanmış animasiya.
+A Blender animation built with Python. A cube bounces and spins over a ground plane, lit by a sun and fill light, and is rendered frame by frame to PNG images.
 
-## Səhnə sxemi
+## Scene Diagram
 
-<!-- Sxem və ya diaqram buraya əlavə olunacaq -->
+<!-- Diagram will be added here -->
 
-_Sxem hələ hazırlanır._
+_The diagram is still in progress._
 
-## Səhnənin təsviri
+## Scene Description
 
-<!-- Səhnənin paraqrafı buraya əlavə olunacaq -->
+<!-- Scene description will be added here -->
 
-_Səhnə təsviri hələ əlavə olunmayıb._
+_The scene description has not been added yet._
 
-## Şəkillər
+## Gallery
 
-<!-- Şəkillər buraya əlavə olunacaq -->
+<!-- Images will be added here -->
 
-## Skriptlər
+## Scripts
 
-- `scripts/animation.py` — səhnəni qurur (işıq, kamera, kub, zəmin), kubu tullanıb fırladır və kadrları PNG olaraq render edir.
+- `scripts/animation.py` builds the scene (ground, lights, camera and cube), animates the cube's bounce and rotation, and renders the frames as PNG files.
 
-### İşə salma
+### Running the script
 
 ```bash
 blender -b --python scripts/animation.py -- --frames 60 --res 720 --out renders
 ```
 
-Parametrlər:
-- `--frames` — kadr sayı (standart: 60)
-- `--res` — kvadrat render ölçüsü, pikselllə (standart: 720)
-- `--out` — çıxış qovluğu (standart: `renders`)
+Options:
+- `--frames`: number of frames (default: 60)
+- `--res`: square render size in pixels (default: 720)
+- `--out`: output folder (default: `renders`)
+
+Requires Blender 4.0 or later.
