@@ -5,14 +5,28 @@ Run headless:
 
 Builds a simple scene (ground plane, light, camera and a bouncing cube)
 and renders the frames as PNG images into the output folder.
+
+Optional speech (text-to-speech via scripts/tts.py, needs espeak-ng):
+    blender -b --python scripts/animation.py -- --frames 60 --out renders \
+        --speech "Salam, dünya!" --speech-frame 10
+
+The speech is added as a sound strip starting at --speech-frame, and a
+video with the frames and the speech synced is written to
+<out>/animation_with_speech.mp4 (needs ffmpeg).
 """
 
 import argparse
 import math
 import os
+import shutil
+import subprocess
 import sys
+import wave
 
 import bpy
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+FPS = 24
 
 
 def parse_args():
@@ -22,7 +36,78 @@ def parse_args():
     parser.add_argument("--frames", type=int, default=60)
     parser.add_argument("--out", type=str, default="renders")
     parser.add_argument("--res", type=int, default=720)
-    return parser.parse_args(argv)
+    parser.add_argument("--speech", type=str, default=None,
+                        help="text to speak over the animation")
+    parser.add_argument("--speech-file", type=str, default=None,
+                        help="UTF-8 text file to speak over the animation")
+    parser.add_argument("--speech-frame", type=int, default=1,
+                        help="frame where the speech starts (default: 1)")
+    parser.add_argument("--voice", type=str, default="az",
+                        help="eSpeak voice for the speech (default: az)")
+    args = parser.parse_args(argv)
+    if args.speech and args.speech_file:
+        parser.error("use only one of --speech or --speech-file")
+    if args.speech_frame < 1:
+        parser.error("--speech-frame must be 1 or more")
+    return args
+
+
+def get_speech_text(args):
+    if args.speech_file:
+        with open(args.speech_file, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    return (args.speech or "").strip()
+
+
+def make_speech_file(text, voice, out_dir):
+    """Turn the text into a WAV file with scripts/tts.py."""
+    sys.path.insert(0, SCRIPT_DIR)
+    from tts import synthesize
+
+    wav_path = os.path.join(out_dir, "speech.wav")
+    synthesize(text, voice, 150, 50, wav_path)
+    return wav_path
+
+
+def add_speech_strip(wav_path, start_frame):
+    """Put the speech on the timeline as a sound strip."""
+    scene = bpy.context.scene
+    scene.sequence_editor_create()
+    editor = scene.sequence_editor
+    # Blender 5 renamed SequenceEditor.sequences to .strips.
+    strips = editor.strips if hasattr(editor, "strips") else editor.sequences
+    strips.new_sound(name="Speech", filepath=wav_path, channel=1, frame_start=start_frame)
+
+
+def mux_speech_video(out_dir, frames, wav_path, start_frame):
+    """Combine the PNG frames and the speech into one MP4, synced by frame."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        print("ffmpeg not found: skipping the video with speech.")
+        return
+
+    with wave.open(wav_path, "rb") as w:
+        speech_seconds = w.getnframes() / w.getframerate()
+    video_seconds = frames / FPS
+    delay_ms = int((start_frame - 1) / FPS * 1000)
+    if delay_ms / 1000 + speech_seconds > video_seconds:
+        print(f"Warning: speech is longer than the animation; it will be cut off "
+              f"({speech_seconds:.1f}s speech from second {delay_ms / 1000:.1f}, "
+              f"video is {video_seconds:.1f}s).")
+
+    video_path = os.path.join(out_dir, "animation_with_speech.mp4")
+    subprocess.run(
+        [ffmpeg, "-y", "-loglevel", "error",
+         "-framerate", str(FPS), "-start_number", "1",
+         "-i", os.path.join(out_dir, "frame_%04d.png"),
+         "-i", wav_path,
+         "-filter_complex", f"[1:a]adelay={delay_ms}|{delay_ms},apad[a]",
+         "-map", "0:v", "-map", "[a]",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p",
+         "-c:a", "aac", "-shortest", video_path],
+        check=True,
+    )
+    print(f"Wrote video with speech to {video_path}")
 
 
 def clear_scene():
@@ -106,6 +191,7 @@ def setup_render(res, out_dir):
     scene.render.resolution_x = res
     scene.render.resolution_y = res
     scene.render.image_settings.file_format = "PNG"
+    scene.render.fps = FPS
     scene.render.filepath = os.path.join(out_dir, "frame_")
 
 
@@ -114,6 +200,11 @@ def main():
     out_dir = os.path.abspath(args.out)
     os.makedirs(out_dir, exist_ok=True)
 
+    speech_text = get_speech_text(args)
+    speech_wav = None
+    if speech_text:
+        speech_wav = make_speech_file(speech_text, args.voice, out_dir)
+
     clear_scene()
     make_ground()
     cube = make_cube()
@@ -121,8 +212,14 @@ def main():
     animate_cube(cube, args.frames)
     setup_render(args.res, out_dir)
 
+    if speech_wav:
+        add_speech_strip(speech_wav, args.speech_frame)
+
     bpy.ops.render.render(animation=True)
     print(f"Rendered {args.frames} frames to {out_dir}")
+
+    if speech_wav:
+        mux_speech_video(out_dir, args.frames, speech_wav, args.speech_frame)
 
 
 if __name__ == "__main__":
