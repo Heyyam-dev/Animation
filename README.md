@@ -34,3 +34,17 @@ Options:
 - `--out`: output folder (default: `renders`)
 
 Requires Blender 4.0 or later.
+
+- `scripts/tts.py` converts written text into a WAV file using the offline eSpeak NG engine (no internet or API key needed). Install it once with `sudo apt-get install espeak-ng`.
+
+```bash
+python3 scripts/tts.py --text "Salam, dünya!" --out renders/speech.wav
+python3 scripts/tts.py --file script.txt --voice az --speed 150 --out renders/speech.wav
+```
+
+Options:
+- `--text` or `--file`: the text to speak (one is required)
+- `--voice`: eSpeak voice, e.g. `az` (Azerbaijani), `tr`, `en-us` (default: `az`)
+- `--speed`: words per minute (default: 150)
+- `--pitch`: pitch from 0 to 99 (default: 50)
+- `--out`: output WAV path (default: `renders/speech.wav`)
