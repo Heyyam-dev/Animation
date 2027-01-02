@@ -102,7 +102,10 @@ def animate_cube(cube, frames):
 
 def setup_render(res, out_dir):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
+    try:
+        scene.render.engine = "BLENDER_EEVEE"
+    except TypeError:  # Blender 4.2-4.5 use a different name for EEVEE
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = res
     scene.render.resolution_y = res
     scene.render.image_settings.file_format = "PNG"
