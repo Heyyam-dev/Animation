@@ -1,6 +1,6 @@
 """Turn the PNG frames rendered by animation.py into an MP4 video.
 
-    python scripts/make_video.py --in renders --fps 24 --out output/animation.mp4
+python scripts/make_video.py --in renders --fps 24 --out output/animation.mp4
 """
 
 import argparse
@@ -16,7 +16,7 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="PNG kadrlarindan MP4 video yaradir.")
+    parser = argparse.ArgumentParser(description="Turn numbered PNG frames into an MP4 video.")
     parser.add_argument("--in", dest="frames_dir", type=Path, default=Path("renders"))
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--out", type=Path, default=Path("output/animation.mp4"))
@@ -27,10 +27,10 @@ def find_frames(frames_dir):
     """Return the frames in order; they must be numbered 1..N without gaps."""
     frames = sorted(p for p in frames_dir.glob("frame_*.png") if FRAME_NAME.fullmatch(p.name))
     if not frames:
-        sys.exit(f"Xeta: {frames_dir} qovlugunda kadr tapilmadi.")
+        sys.exit(f"Error: no frames found in {frames_dir}.")
     for number, frame in enumerate(frames, start=1):
         if frame.name != f"frame_{number:04d}.png":
-            sys.exit(f"Xeta: frame_{number:04d}.png catismir.")
+            sys.exit(f"Error: frame_{number:04d}.png is missing.")
     return frames
 
 
@@ -39,7 +39,7 @@ def png_size(path):
     with path.open("rb") as file:
         header = file.read(24)
     if len(header) < 24 or header[:8] != PNG_SIGNATURE:
-        sys.exit(f"Xeta: {path.name} PNG fayli deyil.")
+        sys.exit(f"Error: {path.name} is not a PNG file.")
     return struct.unpack(">II", header[16:24])
 
 
@@ -47,20 +47,26 @@ def check_sizes(frames):
     """All frames must share one size, and H.264 needs even dimensions."""
     width, height = png_size(frames[0])
     if width % 2 or height % 2:
-        sys.exit(f"Xeta: olcu {width}x{height}, en ve hundurluk cut eded olmalidir.")
+        sys.exit(f"Error: size is {width}x{height}; width and height must be even.")
     for frame in frames[1:]:
         if png_size(frame) != (width, height):
-            sys.exit(f"Xeta: {frame.name} olcusu {width}x{height} deyil.")
+            sys.exit(f"Error: {frame.name} is not {width}x{height}.")
 
 
 def build_command(ffmpeg, frames_dir, fps, out):
     return [
-        ffmpeg, "-y",
-        "-framerate", str(fps),
-        "-start_number", "1",
-        "-i", str(frames_dir / "frame_%04d.png"),
-        "-c:v", "libx264",
-        "-pix_fmt", "yuv420p",
+        ffmpeg,
+        "-y",
+        "-framerate",
+        str(fps),
+        "-start_number",
+        "1",
+        "-i",
+        str(frames_dir / "frame_%04d.png"),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
         str(out),
     ]
 
@@ -68,11 +74,11 @@ def build_command(ffmpeg, frames_dir, fps, out):
 def main():
     args = parse_args()
     if args.fps <= 0:
-        sys.exit("Xeta: FPS musbet eded olmalidir.")
+        sys.exit("Error: FPS must be a positive number.")
 
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        sys.exit("Xeta: FFmpeg tapilmadi. Onu qurasdirib PATH-e elave edin.")
+        sys.exit("Error: FFmpeg not found. Install it and add it to PATH.")
 
     frames = find_frames(args.frames_dir)
     check_sizes(frames)
@@ -80,8 +86,8 @@ def main():
 
     result = subprocess.run(build_command(ffmpeg, args.frames_dir, args.fps, args.out))
     if result.returncode != 0:
-        sys.exit(f"Xeta: FFmpeg {result.returncode} kodu ile dayandi.")
-    print(f"Video hazirdir: {args.out} ({len(frames)} kadr, {args.fps} FPS)")
+        sys.exit(f"Error: FFmpeg exited with code {result.returncode}.")
+    print(f"Video ready: {args.out} ({len(frames)} frames, {args.fps} FPS)")
 
 
 if __name__ == "__main__":

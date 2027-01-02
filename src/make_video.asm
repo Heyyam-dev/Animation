@@ -21,7 +21,7 @@ section .data
     format db "renders/frame_%04d.png", 0
     mode   db "rb", 0
     outdir db "output", 0
-    err    db "Xeta: video yaradilmadi.", 0
+    err    db "Error: video was not created.", 0
 
 section .bss
     path   resb 64

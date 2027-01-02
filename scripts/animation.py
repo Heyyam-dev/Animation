@@ -17,7 +17,7 @@ import bpy
 
 def parse_args():
     argv = sys.argv
-    argv = argv[argv.index("--") + 1:] if "--" in argv else []
+    argv = argv[argv.index("--") + 1 :] if "--" in argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--frames", type=int, default=60)
     parser.add_argument("--out", type=str, default="renders")

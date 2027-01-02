@@ -27,19 +27,23 @@ extern char **environ;
 #define BUFFER_SIZE 1024
 #define PNG_HEADER_SIZE 24
 
-static const char *const PRESETS[] = {
-    "ultrafast", "superfast", "veryfast", "faster", "fast",
-    "medium", "slow", "slower", "veryslow", NULL
-};
+static const char *const PRESETS[] = {"ultrafast",
+                                      "superfast",
+                                      "veryfast",
+                                      "faster",
+                                      "fast",
+                                      "medium",
+                                      "slow",
+                                      "slower",
+                                      "veryslow",
+                                      NULL};
 
-static int fail(const char *message)
-{
-    fprintf(stderr, "Xeta: %s\n", message);
+static int fail(const char *message) {
+    fprintf(stderr, "Error: %s\n", message);
     return 1;
 }
 
-static int is_valid_preset(const char *preset)
-{
+static int is_valid_preset(const char *preset) {
     for (int i = 0; PRESETS[i] != NULL; i++) {
         if (strcmp(preset, PRESETS[i]) == 0)
             return 1;
@@ -49,8 +53,7 @@ static int is_valid_preset(const char *preset)
 
 /* Reads the size of a PNG from its first 24 bytes (signature + IHDR).
  * Returns 1 on success, 0 if the file is missing or is not a PNG. */
-static int read_png_size(const char *path, uint32_t *width, uint32_t *height)
-{
+static int read_png_size(const char *path, uint32_t *width, uint32_t *height) {
     static const unsigned char signature[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     unsigned char header[PNG_HEADER_SIZE];
 
@@ -66,17 +69,16 @@ static int read_png_size(const char *path, uint32_t *width, uint32_t *height)
     if (memcmp(header + 12, "IHDR", 4) != 0)
         return 0;
 
-    *width  = ((uint32_t)header[16] << 24) | ((uint32_t)header[17] << 16)
-            | ((uint32_t)header[18] << 8)  |  (uint32_t)header[19];
-    *height = ((uint32_t)header[20] << 24) | ((uint32_t)header[21] << 16)
-            | ((uint32_t)header[22] << 8)  |  (uint32_t)header[23];
+    *width = ((uint32_t)header[16] << 24) | ((uint32_t)header[17] << 16) |
+             ((uint32_t)header[18] << 8) | (uint32_t)header[19];
+    *height = ((uint32_t)header[20] << 24) | ((uint32_t)header[21] << 16) |
+              ((uint32_t)header[22] << 8) | (uint32_t)header[23];
     return 1;
 }
 
 /* Checks the numbering and the frame sizes.
  * Returns the number of frames, or 0 after printing the reason. */
-static int check_frames(const char *dir)
-{
+static int check_frames(const char *dir) {
     char path[BUFFER_SIZE];
     int count = 0;
     int last = 0;
@@ -85,7 +87,7 @@ static int check_frames(const char *dir)
     for (int i = 1; i <= MAX_FRAMES; i++) {
         int length = snprintf(path, sizeof path, "%s/frame_%04d.png", dir, i);
         if (length < 0 || (size_t)length >= sizeof path) {
-            fail("kadr yolu cox uzundur.");
+            fail("frame path is too long.");
             return 0;
         }
 
@@ -96,21 +98,27 @@ static int check_frames(const char *dir)
 
         uint32_t width, height;
         if (!read_png_size(path, &width, &height)) {
-            fprintf(stderr, "Xeta: %s PNG fayli deyil.\n", path);
+            fprintf(stderr, "Error: %s is not a PNG file.\n", path);
             return 0;
         }
         if (count == 0) {
             first_width = width;
             first_height = height;
             if (width % 2 != 0 || height % 2 != 0) {
-                fprintf(stderr, "Xeta: olcu cut olmalidir, amma %ux%u verilib.\n",
-                        (unsigned)width, (unsigned)height);
+                fprintf(stderr,
+                        "Error: width and height must be even, got %ux%u.\n",
+                        (unsigned)width,
+                        (unsigned)height);
                 return 0;
             }
         } else if (width != first_width || height != first_height) {
-            fprintf(stderr, "Xeta: %s olcusu %ux%u, gozlenilen %ux%u.\n", path,
-                    (unsigned)width, (unsigned)height,
-                    (unsigned)first_width, (unsigned)first_height);
+            fprintf(stderr,
+                    "Error: %s is %ux%u, expected %ux%u.\n",
+                    path,
+                    (unsigned)width,
+                    (unsigned)height,
+                    (unsigned)first_width,
+                    (unsigned)first_height);
             return 0;
         }
         count++;
@@ -118,19 +126,18 @@ static int check_frames(const char *dir)
     }
 
     if (count == 0) {
-        fail("kadr tapilmadi.");
+        fail("no frames found.");
         return 0;
     }
     if (count != last) {
-        fail("kadr nomrelerinde bosluq var.");
+        fail("frame numbers have a gap.");
         return 0;
     }
     return count;
 }
 
 /* Creates every missing folder in front of the file name. */
-static void create_parent_dirs(const char *file_path)
-{
+static void create_parent_dirs(const char *file_path) {
     char path[BUFFER_SIZE];
     snprintf(path, sizeof path, "%s", file_path);
 
@@ -145,8 +152,7 @@ static void create_parent_dirs(const char *file_path)
 }
 
 /* Starts ffmpeg without a shell and waits for it. Returns its exit code. */
-static int run_ffmpeg(char *const args[])
-{
+static int run_ffmpeg(char *const args[]) {
 #ifdef _WIN32
     intptr_t result = _spawnvp(_P_WAIT, "ffmpeg", (const char *const *)args);
     return result == -1 ? -1 : (int)result;
@@ -161,8 +167,7 @@ static int run_ffmpeg(char *const args[])
 #endif
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     const char *dir = "renders";
     const char *out = "output/animation.mp4";
     const char *preset = "veryfast";
@@ -170,7 +175,7 @@ int main(int argc, char *argv[])
 
     for (int i = 1; i < argc; i += 2) {
         if (i + 1 >= argc)
-            return fail("arqumentin deyeri yoxdur.");
+            return fail("missing value for option.");
         if (strcmp(argv[i], "--in") == 0)
             dir = argv[i + 1];
         else if (strcmp(argv[i], "--out") == 0)
@@ -180,13 +185,13 @@ int main(int argc, char *argv[])
         else if (strcmp(argv[i], "--preset") == 0)
             preset = argv[i + 1];
         else
-            return fail("namelum arqument.");
+            return fail("unknown option.");
     }
 
     if (fps <= 0)
-        return fail("FPS musbet eded olmalidir.");
+        return fail("FPS must be a positive number.");
     if (!is_valid_preset(preset))
-        return fail("namelum preset.");
+        return fail("unknown preset.");
 
     int frames = check_frames(dir);
     if (frames == 0)
@@ -207,7 +212,7 @@ int main(int argc, char *argv[])
     length = snprintf(input_arg, sizeof input_arg, "%s/frame_%%04d.png", dir);
 #endif
     if (length < 0 || (size_t)length >= sizeof input_arg)
-        return fail("giris yolu cox uzundur.");
+        return fail("input path is too long.");
 
 #ifdef _WIN32
     length = snprintf(output_arg, sizeof output_arg, "\"%s\"", out);
@@ -215,18 +220,29 @@ int main(int argc, char *argv[])
     length = snprintf(output_arg, sizeof output_arg, "%s", out);
 #endif
     if (length < 0 || (size_t)length >= sizeof output_arg)
-        return fail("cixis yolu cox uzundur.");
+        return fail("output path is too long.");
 
-    char *args[] = {
-        "ffmpeg", "-y", "-framerate", fps_text, "-start_number", "1",
-        "-i", input_arg, "-c:v", "libx264", "-preset", (char *)preset,
-        "-pix_fmt", "yuv420p", output_arg, NULL
-    };
+    char *args[] = {"ffmpeg",
+                    "-y",
+                    "-framerate",
+                    fps_text,
+                    "-start_number",
+                    "1",
+                    "-i",
+                    input_arg,
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    (char *)preset,
+                    "-pix_fmt",
+                    "yuv420p",
+                    output_arg,
+                    NULL};
 
     create_parent_dirs(out);
     if (run_ffmpeg(args) != 0)
-        return fail("video yaradilmadi.");
+        return fail("video was not created.");
 
-    printf("Video hazirdir: %s (%d kadr, %d FPS, preset %s)\n", out, frames, fps, preset);
+    printf("Video ready: %s (%d frames, %d FPS, preset %s)\n", out, frames, fps, preset);
     return 0;
 }
