@@ -1,0 +1,12 @@
+# Store text files with LF in the repository; Git converts on checkout if needed.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never diff or convert.
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.blend binary

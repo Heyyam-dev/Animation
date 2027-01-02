@@ -34,3 +34,7 @@ Options:
 - `--out`: output folder (default: `renders`)
 
 Requires Blender 4.0 or later.
+
+## Contributing
+
+Formatting, naming and language rules are in [docs/STYLE.md](../docs/STYLE.md).

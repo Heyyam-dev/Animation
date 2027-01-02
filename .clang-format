@@ -1,0 +1,18 @@
+# Formatting rules for C and C++ (src/*.c, src/*.cpp).
+# Run: clang-format -i src/*.c src/*.cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+UseTab: Never
+# Always use braces and put the opening brace on the same line.
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+# Stack arguments one per line when they do not fit, so diffs stay readable.
+AlignAfterOpenBracket: Align
+BinPackArguments: false
+BinPackParameters: false
+PointerAlignment: Right
+SortIncludes: false

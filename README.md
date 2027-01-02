@@ -41,6 +41,7 @@ flowchart LR
 | `src/` | [`make_video.c`](src/make_video.c), [`make_video.cpp`](src/make_video.cpp), [`make_video.asm`](src/make_video.asm) |
 | `renders/` | Input frames (not tracked by Git) |
 | `output/` | Finished video (not tracked by Git) |
+| `docs/` | [`STYLE.md`](docs/STYLE.md): formatting, naming and language rules |
 
 ## 2. Common rules
 
