@@ -1,0 +1,5 @@
+renders/
+output/
+__pycache__/
+*.exe
+*.obj

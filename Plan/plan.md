@@ -213,9 +213,9 @@ gcc make_video.obj -o make_video.exe
 
 ## Görüləcək işlər
 
-- [ ] `scripts/make_video.py` yazmaq
-- [ ] `src/make_video.c` yazmaq
-- [ ] `src/make_video.cpp` yazmaq
-- [ ] `src/make_video.asm` yazmaq
-- [ ] `.gitignore`-a `renders/` və `output/` əlavə etmək
+- [x] `scripts/make_video.py` yazmaq
+- [x] `src/make_video.c` yazmaq
+- [x] `src/make_video.cpp` yazmaq
+- [x] `src/make_video.asm` yazmaq
+- [x] `.gitignore`-a `renders/` və `output/` əlavə etmək
 - [ ] Videonu yoxlamaq
