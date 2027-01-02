@@ -13,6 +13,7 @@ Four small programs that turn a numbered PNG sequence into an MP4 file, written 
 7. [Assembly](#7-assembly)
 8. [Limitations](#8-limitations)
 9. [Testing status](#9-testing-status)
+10. [Running in a container](#10-running-in-a-container)
 
 ## 1. Overview
 
@@ -287,3 +288,25 @@ gcc make_video.obj -o make_video_asm
 ## 9. Testing status
 
 All four versions were tested on Windows with 60 generated 720x720 test frames. Each produced an H.264, `yuv420p`, 24 FPS video with 60 frames. They have not yet been tested with frames rendered by Blender.
+
+## 10. Running in a container
+
+The [`Dockerfile`](Dockerfile) installs Blender, FFmpeg, Python and GCC. Running the image renders the frames and creates the video.
+
+```bash
+docker build -t animation .
+```
+
+```bash
+docker run --rm -v "$PWD/output:/app/output" animation
+```
+
+The video appears in `output/animation.mp4`. For a quicker, smaller render, set the number of frames and the size:
+
+```bash
+docker run --rm -e FRAMES=24 -e RES=240 -v "$PWD/output:/app/output" animation
+```
+
+- Rendering runs on the CPU. `EGL Error` messages in the log did not affect the result.
+- The C and C++ versions are built into the image as `make_video_c` and `make_video_cpp`.
+- The Assembly version is Windows only and is not part of the image.
