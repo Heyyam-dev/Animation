@@ -142,7 +142,7 @@ g++ -std=c++17 -Wall -Wextra src/make_video.cpp -o make_video
 
 ## Assembly sxemi
 
-Fayl: `src/make_video.asm` (x86-64, Windows, NASM sintaksisi)
+Fayl: `src/make_video.asm` (x86-64, Linux və Windows, NASM sintaksisi). Aşağıdakı sxem və skelet Windows variantını göstərir; Linux-da arqument `RDI`-də ötürülür və `sub rsp, 8` istifadə olunur.
 
 Assembly videonu özü kodlaşdırmır: C kitabxanasının `system` funksiyası ilə FFmpeg əmrini işə salır.
 
@@ -202,7 +202,7 @@ Assembly qaydaları:
 - Funksiya çağırmazdan əvvəl 32 bayt shadow space ayrılır və `RSP` 16 bayta hizalanır.
 - Sətirlər `0` baytı ilə bitir.
 - `output/` qovluğu əvvəlcədən yaradılmalıdır.
-- Bu skelet yalnız Windows üçündür (Linux-da registrlər fərqlidir).
+- Bu skelet yalnız Windows üçündür. Hər iki sistemi dəstəkləyən kod `src/make_video.asm` faylındadır.
 
 Kompilyasiya (NASM və MinGW-w64 gcc lazımdır):
 

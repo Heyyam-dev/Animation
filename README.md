@@ -53,7 +53,7 @@ flowchart LR
 | Python | Python 3 |
 | C | GCC with C11 |
 | C++ | G++ with C++17 |
-| Assembly | NASM and MinGW-w64 GCC (Windows only) |
+| Assembly | NASM and GCC (Linux), or NASM and MinGW-w64 GCC (Windows) |
 
 **Input frames**
 
@@ -240,11 +240,11 @@ g++ -std=c++17 -Wall -Wextra src/make_video.cpp -o make_video_cpp
 
 ## 7. Assembly
 
-**File:** [`src/make_video.asm`](src/make_video.asm) (x86-64, Windows, NASM syntax)
+**File:** [`src/make_video.asm`](src/make_video.asm) (x86-64, Linux and Windows, NASM syntax)
 
 ```mermaid
 flowchart TD
-    A([main]) --> S4["4 · Prepare the call<br/>sub rsp, 40<br/>lea rcx, cmd"]
+    A([main]) --> S4["4 · Prepare the call<br/>align the stack<br/>load the address of cmd"]
     S4 --> S5["5 · call system"]
     S5 --> S6{"6 · test eax, eax<br/>Result 0?"}
     S6 -- Yes --> OK([EAX = 0, return])
@@ -267,6 +267,16 @@ flowchart TD
 
 **Build and run** (create the `output/` folder first if it does not exist)
 
+Linux:
+
+```bash
+nasm -f elf64 src/make_video.asm -o make_video.o
+gcc make_video.o -o make_video_asm
+./make_video_asm
+```
+
+Windows:
+
 ```bash
 nasm -f win64 src/make_video.asm -o make_video.obj
 gcc make_video.obj -o make_video_asm
@@ -275,9 +285,10 @@ gcc make_video.obj -o make_video_asm
 
 **Notes**
 
-- Windows x64 passes arguments in `RCX`, `RDX`, `R8` and `R9`.
-- Before a call, 32 bytes of shadow space are reserved and `RSP` is aligned to 16 bytes.
-- Both return paths release the stack with `add rsp, 40`.
+- The calling convention is chosen at build time from the output format.
+- Linux x86-64 passes the first argument in `RDI`; before a call, 8 bytes are reserved so that `RSP` is aligned to 16 bytes.
+- Windows x64 passes the first argument in `RCX`; before a call, 32 bytes of shadow space plus 8 alignment bytes are reserved.
+- Both return paths release the reserved stack space.
 
 ## 8. Limitations
 
@@ -287,7 +298,7 @@ gcc make_video.obj -o make_video_asm
 
 ## 9. Testing status
 
-All four versions were tested on Windows with 60 generated 720x720 test frames. Each produced an H.264, `yuv420p`, 24 FPS video with 60 frames. They have not yet been tested with frames rendered by Blender.
+All four versions were tested on Windows with 60 generated 720x720 test frames. Each produced an H.264, `yuv420p`, 24 FPS video with 60 frames. On Linux, all four versions were also built and run. The Python version was tested with frames rendered by Blender 4.0.2.
 
 ## 10. Running in a container
 
@@ -308,5 +319,4 @@ docker run --rm -e FRAMES=24 -e RES=240 -v "$PWD/output:/app/output" animation
 ```
 
 - Rendering runs on the CPU. `EGL Error` messages in the log did not affect the result.
-- The C and C++ versions are built into the image as `make_video_c` and `make_video_cpp`.
-- The Assembly version is Windows only and is not part of the image.
+- The C, C++ and Assembly versions are built into the image as `make_video_c`, `make_video_cpp` and `make_video_asm`.
